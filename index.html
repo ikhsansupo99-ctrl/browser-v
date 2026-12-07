@@ -3,6 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="description" content="Lightweight Hybrid Chrome & Opera Browser with 1-Second Auto Video Sniffer, Built-in VPN, and Permanent Download History.">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/3039/3039386.png">
     <title>VeloceBrowser - Lightweight Chrome & Opera Hybrid + Auto Video Sniffer</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -572,8 +576,14 @@
         const IS_ELECTRON_DESKTOP = Boolean(window.veloceDesktop) || navigator.userAgent.toLowerCase().includes('electron');
 
         /* =====================================================================
-           2. INITIALIZATION
+           2. INITIALIZATION & PWA SERVICE WORKER REGISTRATION
         ===================================================================== */
+        if ('serviceWorker' in navigator && !IS_ELECTRON_DESKTOP) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             applySavedSettingsToUI();
             renderSpeedDials();
@@ -584,7 +594,6 @@
             createNewBrowserTab('about:newtab', false);
             setupKeyboardShortcuts();
 
-            // Re-apply VPN if user left it toggled ON previously
             if (browserSettings.vpnEnabled) {
                 applyDesktopVpn(true);
             }
@@ -823,7 +832,6 @@
             addrInput.value = tab.url;
             extBtn.classList.remove('hidden');
 
-            // Case A: Direct MP4 / WebM / Video File
             if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(tab.url)) {
                 mediaView.classList.remove('hidden');
                 videoEl.src = tab.url;
@@ -846,7 +854,6 @@
                 return;
             }
 
-            // Case B: Native Electron Desktop <webview>
             if (IS_ELECTRON_DESKTOP) {
                 nativeContainer.classList.remove('hidden');
                 mountOrUpdateNativeWebview(tab);
@@ -854,7 +861,6 @@
                 return;
             }
 
-            // Case C: Web Fallback YouTube Live Explorer
             if (/youtube\.com|youtu\.be/i.test(tab.url)) {
                 ytPortal.classList.remove('hidden');
                 banner.textContent = 'Terhubung ke YouTube Live • Putar video 1 detik untuk deteksi otomatis';
@@ -865,7 +871,6 @@
                 return;
             }
 
-            // Case D: General Website Iframe (Web Fallback)
             webFrame.classList.remove('hidden');
             webFrame.src = tab.url;
             banner.textContent = `Terhubung ke ${tab.url} • Memantau stream video (1 detik)...`;

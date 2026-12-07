@@ -1,24 +1,24 @@
 {
-"name": "VeloceBrowser - Smart Media & VPN Browser",
-"short_name": "VeloceBrowser",
-"description": "Lightweight Hybrid Chrome & Opera Browser with 1-Second Auto Video Sniffer, Built-in VPN, and Permanent Download History.",
-"start_url": "./index.html",
-"display": "standalone",
-"background_color": "#020617",
-"theme_color": "#0f172a",
-"orientation": "any",
-"icons": [
-{
-"src": "https://cdn-icons-png.flaticon.com/512/3039/3039386.png",
-"sizes": "192x192",
-"type": "image/png",
-"purpose": "any maskable"
-},
-{
-"src": "https://cdn-icons-png.flaticon.com/512/3039/3039386.png",
-"sizes": "512x512",
-"type": "image/png",
-"purpose": "any maskable"
-}
-]
+  "name": "VeloceBrowser - Smart Media & VPN Browser",
+  "short_name": "VeloceBrowser",
+  "description": "Lightweight Hybrid Chrome & Opera Browser with 1-Second Auto Video Sniffer, Built-in VPN, and Permanent Download History.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#0f172a",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3039/3039386.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3039/3039386.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
