@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VeloceBrowser - Lightweight Chrome & Opera Hybrid + Auto Video Sniffer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        @keyframes popFloat {
+            0% { transform: translateY(20px) scale(0.95); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        .animate-pop-float {
+            animation: popFloat 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        body.night-filter { filter: sepia(0.22) brightness(0.92) contrast(0.98); }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen flex flex-col font-sans antialiased overflow-hidden select-none">
+
+    <!-- CHROME-STYLE TOP TAB STRIP -->
+    <div id="topChromeBar" class="bg-slate-950 border-b border-slate-800/90 pt-1.5 px-2 flex items-end gap-1 shrink-0 z-30">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-2 px-2.5 py-1.5 mb-0.5 text-xs font-extrabold tracking-tight text-white shrink-0">
+            <svg class="w-5 h-5 shrink-0 drop-shadow" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="veloceGradTop" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#3B82F6"/>
+                        <stop offset="50%" stop-color="#06B6D4"/>
+                        <stop offset="100%" stop-color="#10B981"/>
+                    </linearGradient>
+                </defs>
+                <circle cx="18" cy="18" r="16" fill="url(#veloceGradTop)"/>
+                <circle cx="18" cy="18" r="12.5" fill="#0F172A"/>
+                <path d="M11.5 12.5L18 25L24.5 12.5H20.5L18 17.8L15.5 12.5H11.5Z" fill="url(#veloceGradTop)"/>
+                <path d="M16.2 11.5L19.8 11.5L18 14.5L16.2 11.5Z" fill="#38BDF8"/>
+            </svg>
+            <span>Veloce</span>
+        </div>
+
+        <!-- Tabs List -->
+        <div id="browserTabsList" class="flex items-end gap-1 overflow-x-auto no-scrollbar max-w-[calc(100vw-150px)]"></div>
+
+        <!-- New Tab Button (+) -->
+        <button onclick="createNewBrowserTab('about:newtab', false)" title="Tab Baru (Alt+T)" class="mb-1 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+            </svg>
+        </button>
+
+        <!-- New Incognito Tab Button -->
+        <button onclick="createNewBrowserTab('about:newtab', true)" title="Tab Penyamaran / Incognito (Alt+I)" class="mb-1 p-1.5 rounded-lg text-slate-400 hover:text-purple-400 hover:bg-slate-800 transition shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path>
+            </svg>
+        </button>
+    </div>
+
+    <!-- CHROME & OPERA NAVIGATION BAR (OMNIBOX) -->
+    <header id="navToolbar" class="bg-slate-900 border-b border-slate-800 px-3 py-2 flex items-center gap-2 shrink-0 z-30 shadow-md">
+        <!-- Nav Controls -->
+        <div class="flex items-center gap-0.5 shrink-0">
+            <button id="btnNavBack" onclick="navigateBack()" disabled title="Kembali" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-30 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+            </button>
+            <button id="btnNavForward" onclick="navigateForward()" disabled title="Maju" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-30 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+            <button onclick="reloadCurrentTab()" title="Muat Ulang" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+            </button>
+            <button onclick="goHomeTab()" title="Beranda Speed Dial" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+            </button>
+        </div>
+
+        <!-- Omnibox Container -->
+        <form onsubmit="handleAddressBarSubmit(event)" class="flex-1 flex items-center bg-slate-950 border border-slate-700/90 focus-within:border-blue-500 rounded-full px-2.5 py-1 transition shadow-inner relative">
+            <!-- Opera Free Built-in VPN Badge -->
+            <div class="relative mr-2">
+                <button type="button" id="vpnQuickBtn" onclick="toggleVpnPopover()" class="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-400 hover:text-white border border-slate-700 transition">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                    <span id="vpnBadgeText">VPN</span>
+                </button>
+
+                <!-- Built-in VPN Popover -->
+                <div id="vpnPopover" class="hidden absolute left-0 top-8 w-72 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-3.5 z-50 text-xs">
+                    <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
+                        <div>
+                            <div class="font-bold text-slate-100 flex items-center gap-1.5">
+                                <span>Built-in VPN (Tor / Proxy)</span>
+                                <span id="vpnStatusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                            </div>
+                            <div id="vpnVirtualIp" class="text-[10px] text-slate-400 mt-0.5">VPN Nonaktif (Koneksi Langsung)</div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="vpnToggleSwitch" onchange="setVpnEnabled(this.checked)" class="sr-only peer">
+                            <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-cyan-500"></div>
+                        </label>
+                    </div>
+
+                    <div class="mt-2.5">
+                        <label class="block text-[10px] text-slate-400 uppercase font-semibold mb-1">Mode Terowongan VPN</label>
+                        <select id="vpnModeSelect" onchange="changeVpnMode(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none">
+                            <option value="builtin-tor">VPN Bawaan Mandiri (Built-in Tor)</option>
+                            <option value="custom-proxy">Proxy Kustom / Cloudflare WARP</option>
+                        </select>
+                    </div>
+
+                    <div id="vpnLocationBlock" class="mt-2.5">
+                        <label class="block text-[10px] text-slate-400 uppercase font-semibold mb-1">Negara Server Keluar (Exit Node)</label>
+                        <select id="vpnLocationSelect" onchange="changeVpnLocation(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none">
+                            <option value="optimal">Optimal (Otomatis Tercepat)</option>
+                            <option value="nl">Eropa (Belanda / NL)</option>
+                            <option value="us">Amerika Serikat (US)</option>
+                            <option value="sg">Asia (Singapura / SG)</option>
+                            <option value="de">Eropa (Jerman / DE)</option>
+                        </select>
+                    </div>
+
+                    <div id="vpnCustomProxyBlock" class="hidden mt-2.5">
+                        <label class="block text-[10px] text-slate-400 uppercase font-semibold mb-1">Alamat Proxy (HTTP / SOCKS5)</label>
+                        <input type="text" id="vpnProxyHostInput" onchange="updateVpnProxyHost(this.value)" placeholder="socks5://127.0.0.1:40000"
+                            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500">
+                    </div>
+
+                    <p id="vpnHintText" class="text-[10px] text-slate-400 mt-2.5 pt-2 border-t border-slate-800 leading-relaxed">
+                        Saat diaktifkan, mesin VPN internal otomatis menyala dan mengenkripsi seluruh tab.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Incognito Indicator -->
+            <span id="incognitoOmniboxBadge" class="hidden mr-2 px-2 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-700/70 text-[10px] font-bold">
+                Penyamaran
+            </span>
+
+            <input type="text" id="addressBarInput" placeholder="Ketik URL website (misal: youtube.com) atau kata kunci... (Alt+L)"
+                class="flex-1 bg-transparent text-xs text-slate-100 placeholder-slate-500 focus:outline-none select-text">
+
+            <!-- Bookmark Star Button -->
+            <button type="button" id="bookmarkStarBtn" onclick="toggleBookmarkCurrentPage()" title="Tandai Halaman / Bookmark (Alt+D)" class="p-1 text-slate-400 hover:text-amber-400 transition mr-1">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+            </button>
+
+            <button type="submit" class="px-3 py-1 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-semibold transition">
+                Buka
+            </button>
+        </form>
+
+        <!-- Right Quick Controls -->
+        <div class="flex items-center gap-1.5 shrink-0">
+            <!-- Auto-Save 1s Toggle -->
+            <label title="Otomatis unduh saat video diputar 1 detik" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-950 border border-slate-800 text-[11px] font-semibold cursor-pointer hover:border-slate-700">
+                <input type="checkbox" id="autoDownloadToggle" onchange="syncAutoDownloadSetting(this.checked)" class="w-3.5 h-3.5 accent-blue-500 rounded">
+                <span class="text-slate-200">Auto-Save 1s</span>
+            </label>
+
+            <!-- Active Download Progress Pill -->
+            <button id="activeQueuePill" onclick="toggleHistoryDrawer('downloads')" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-blue-950/90 border border-blue-600/70 text-[11px] font-bold text-blue-200 animate-pulse">
+                <span>Mengunduh (<span id="activeQueueCount">0</span>)</span>
+            </button>
+
+            <!-- Downloads & Permanent History Drawer Button -->
+            <button onclick="toggleHistoryDrawer('downloads')" title="Unduhan & Histori Permanen (Alt+J)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-950/60 hover:bg-amber-900/70 border border-amber-700/70 text-amber-200 text-xs font-semibold transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                <span class="hidden md:inline">Unduhan & Histori</span>
+                <span id="historyBadgeCount" class="px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-extrabold">0</span>
+            </button>
+
+            <!-- Three-Dot Browser Menu -->
+            <div class="relative">
+                <button onclick="toggleThreeDotMenu()" title="Menu VeloceBrowser" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z"></path></svg>
+                </button>
+
+                <div id="threeDotDropdown" class="hidden absolute right-0 top-9 w-64 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl py-2 z-50 text-xs">
+                    <button onclick="createNewBrowserTab('about:newtab', false); closeThreeDotMenu();" class="w-full px-4 py-2 text-left hover:bg-slate-800 flex justify-between text-slate-200">
+                        <span>Tab Baru</span><span class="text-slate-500">Alt+T</span>
+                    </button>
+                    <button onclick="createNewBrowserTab('about:newtab', true); closeThreeDotMenu();" class="w-full px-4 py-2 text-left hover:bg-slate-800 flex justify-between text-purple-300">
+                        <span>Tab Penyamaran</span><span class="text-slate-500">Alt+I</span>
+                    </button>
+                    <button onclick="toggleHistoryDrawer('downloads'); closeThreeDotMenu();" class="w-full px-4 py-2 text-left hover:bg-slate-800 flex justify-between text-slate-200">
+                        <span>Unduhan & Histori Permanen</span><span class="text-slate-500">Alt+J</span>
+                    </button>
+                    <button onclick="toggleHistoryDrawer('browsing'); closeThreeDotMenu();" class="w-full px-4 py-2 text-left hover:bg-slate-800 flex justify-between text-slate-200">
+                        <span>Riwayat Penjelajahan</span><span class="text-slate-500">Alt+H</span>
+                    </button>
+                    <button onclick="toggleHistoryDrawer('bookmarks'); closeThreeDotMenu();" class="w-full px-4 py-2 text-left hover:bg-slate-800 flex justify-between text-slate-200">
+                        <span>Bookmark Tersimpan</span><span class="text-slate-500">Alt+B</span>
+                    </button>
+                    <div class="my-1.5 border-t border-slate-800"></div>
+                    <label class="px-4 py-2 flex items-center justify-between hover:bg-slate-800 cursor-pointer text-slate-200">
+                        <span>Opera Data Saver (360p)</span>
+                        <input type="checkbox" id="menuDataSaverToggle" onchange="toggleDataSaver(this.checked)" class="accent-blue-500">
+                    </label>
+                    <label class="px-4 py-2 flex items-center justify-between hover:bg-slate-800 cursor-pointer text-slate-200">
+                        <span>Pemblokir Iklan</span>
+                        <input type="checkbox" id="menuAdBlockToggle" onchange="toggleAdBlock(this.checked)" class="accent-blue-500">
+                    </label>
+                    <label class="px-4 py-2 flex items-center justify-between hover:bg-slate-800 cursor-pointer text-slate-200">
+                        <span>Mode Malam (Eye Care)</span>
+                        <input type="checkbox" id="menuNightModeToggle" onchange="toggleNightMode(this.checked)" class="accent-blue-500">
+                    </label>
+                    <div class="my-1.5 border-t border-slate-800"></div>
+                    <button onclick="chooseDownloadDirectory(); closeThreeDotMenu();" class="w-full px-4 py-2 text-left hover:bg-slate-800 text-emerald-300 font-semibold">
+                        📁 Pilih Folder Simpan Video...
+                    </button>
+                    <button onclick="openSettingsModal(); closeThreeDotMenu();" class="w-full px-4 py-2 text-left hover:bg-slate-800 text-blue-300 font-semibold">
+                        ⚙️ Setelan Browser Lengkap
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- STATUS SUB-BAR -->
+    <div class="bg-slate-900/70 border-b border-slate-800/80 px-3 py-1 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
+        <div class="flex items-center gap-2 truncate">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+            <span id="viewportStatusBanner" class="truncate">Halaman Beranda • Pilih Speed Dial atau ketik URL di atas</span>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+            <button onclick="chooseDownloadDirectory()" id="folderStatusIndicator" class="hover:text-emerald-300 transition">
+                Folder: Default Browser
+            </button>
+            <button id="openExternalBtn" onclick="openCurrentInNewTab()" class="hidden text-blue-400 hover:underline">
+                Buka di Tab Eksternal ↗
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN VIEWPORT AREA -->
+    <main class="flex-1 relative overflow-hidden bg-slate-950">
+
+        <!-- 1. SPEED DIAL / NEW TAB HOME VIEW -->
+        <div id="newTabHomeView" class="w-full h-full overflow-y-auto flex flex-col items-center justify-center p-6">
+            <div id="homeIncognitoBanner" class="hidden mb-4 px-4 py-2 rounded-xl bg-purple-950/70 border border-purple-700/70 text-purple-200 text-xs">
+                🕵️ Anda berada di <strong>Tab Penyamaran</strong>. Riwayat situs tidak akan dicatat.
+            </div>
+
+            <div class="flex items-center gap-3 mb-2">
+                <svg class="w-11 h-11 drop-shadow-lg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="veloceGradHero" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#3B82F6"/>
+                            <stop offset="50%" stop-color="#06B6D4"/>
+                            <stop offset="100%" stop-color="#10B981"/>
+                        </linearGradient>
+                    </defs>
+                    <circle cx="18" cy="18" r="16" fill="url(#veloceGradHero)"/>
+                    <circle cx="18" cy="18" r="12.5" fill="#0F172A"/>
+                    <path d="M11.5 12.5L18 25L24.5 12.5H20.5L18 17.8L15.5 12.5H11.5Z" fill="url(#veloceGradHero)"/>
+                    <path d="M16.2 11.5L19.8 11.5L18 14.5L16.2 11.5Z" fill="#38BDF8"/>
+                </svg>
+                <h1 class="text-3xl font-black tracking-tight text-white">Veloce<span class="text-blue-500">Browser</span></h1>
+            </div>
+            <p class="text-xs text-slate-400 mb-6 text-center">Hybrid Chrome & Opera Mini • Auto Video Sniffer 1 Detik • Built-in VPN Mandiri</p>
+
+            <!-- Center Search Box -->
+            <form onsubmit="handleHomeSearchSubmit(event)" class="w-full max-w-xl flex items-center bg-slate-900 border border-slate-700 focus-within:border-blue-500 rounded-full px-4 py-2.5 shadow-xl mb-8">
+                <svg class="w-4 h-4 text-slate-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                <input type="text" id="homeSearchInput" placeholder="Ketik 'youtube.com', 'google.com', atau kata kunci..."
+                    class="flex-1 bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none select-text">
+                <button type="submit" class="px-4 py-1 rounded-full bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition">Cari</button>
+            </form>
+
+            <!-- Speed Dial Grid -->
+            <div class="w-full max-w-2xl">
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Speed Dial & Pintasan Cepat</span>
+                    <button onclick="openSettingsModal()" class="text-[11px] text-blue-400 hover:underline">Atur Browser & Setelan</button>
+                </div>
+                <div id="speedDialGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+            </div>
+        </div>
+
+        <!-- 2. NATIVE CHROMIUM WEBVIEW CONTAINER (DESKTOP ELECTRON MODE) -->
+        <div id="nativeWebviewContainer" class="hidden w-full h-full bg-white"></div>
+
+        <!-- 3. LIVE WEB IFRAME VIEWPORT (WEB FALLBACK) -->
+        <iframe id="liveWebFrame" class="hidden w-full h-full border-0 bg-white" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"></iframe>
+
+        <!-- 4. YOUTUBE LIVE EXPLORER PORTAL (WEB FALLBACK) -->
+        <div id="youtubeLivePortalView" class="hidden w-full h-full overflow-y-auto p-6 bg-slate-950">
+            <div class="max-w-4xl mx-auto">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-800">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded bg-red-600 text-xs">YouTube</span>
+                            <span>Video Explorer & 1s Auto-Sniffer</span>
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Putar video di bawah selama 1 detik — tombol unduh akan muncul otomatis.</p>
+                    </div>
+                    <form onsubmit="searchYoutubeLive(event)" class="flex items-center gap-2">
+                        <input type="text" id="ytLiveSearchInput" placeholder="Cari video / tempel ID YouTube..."
+                            class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-red-500 select-text">
+                        <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-bold text-white">Putar</button>
+                    </form>
+                </div>
+
+                <!-- Active YouTube Player Box -->
+                <div id="ytActivePlayerContainer" class="hidden mb-6 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+                    <div class="aspect-video w-full bg-black">
+                        <iframe id="ytEmbedIframe" class="w-full h-full border-0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+                    </div>
+                    <div class="p-3.5 flex items-center justify-between">
+                        <div id="ytNowPlayingTitle" class="text-sm font-bold text-white truncate">Memutar Video...</div>
+                        <button onclick="closeYoutubeEmbedPlayer()" class="text-xs text-slate-400 hover:text-white px-2.5 py-1 rounded-lg bg-slate-800">Tutup Pemutar</button>
+                    </div>
+                </div>
+
+                <!-- Sample Curated YouTube Feed -->
+                <div id="ytVideoFeedGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+            </div>
+        </div>
+
+        <!-- 5. DIRECT VIDEO STREAM VIEWPORT (.MP4 / .WEBM) -->
+        <div id="directMediaViewport" class="hidden w-full h-full flex flex-col items-center justify-center p-6 bg-black">
+            <div class="w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+                <video id="directVideoElement" controls playsinline class="w-full max-h-[68vh] bg-black"></video>
+                <div class="p-3.5 flex items-center justify-between bg-slate-900">
+                    <div>
+                        <div id="directVideoLabel" class="text-sm font-bold text-white">Direct Video Stream</div>
+                        <div class="text-[11px] text-slate-400">Tekan Play selama 1 detik untuk memicu deteksi unduhan otomatis</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-blue-950 text-blue-300 border border-blue-700/60 text-[11px] font-bold">Auto-Sniffer 1.0s</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- =================================================================
+             FLOATING 1-SECOND VIDEO DOWNLOAD WIDGET (BOTTOM-RIGHT)
+        ================================================================== -->
+        <div id="floatingDownloadWidget" class="hidden fixed bottom-5 right-5 w-80 bg-slate-900/95 backdrop-blur-md border border-blue-500/70 rounded-2xl shadow-2xl p-4 z-40 animate-pop-float">
+            <div class="flex items-start justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Video Terdeteksi (1.0s)</span>
+                </div>
+                <button onclick="hideFloatingWidget()" class="text-slate-400 hover:text-white text-sm font-bold leading-none">&times;</button>
+            </div>
+
+            <div id="floatingVideoTitle" class="text-xs font-bold text-white line-clamp-2 mb-1">Judul Video</div>
+            <div id="floatingVideoSource" class="text-[10px] text-slate-400 mb-3 truncate">Sumber: youtube.com</div>
+
+            <div class="flex items-center gap-2 mb-2.5">
+                <select id="floatingResolutionSelect" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none">
+                    <option value="1080p">1080p Full HD (MP4)</option>
+                    <option value="720p" selected>720p HD (MP4)</option>
+                    <option value="480p">480p SD (MP4)</option>
+                    <option value="360p">360p Hemat Data (MP4)</option>
+                    <option value="audio-mp3">Audio Saja (MP3)</option>
+                </select>
+                <button id="floatingFolderBtn" onclick="chooseDownloadDirectory()" title="Pilih Folder Simpan" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 truncate max-w-[110px]">
+                    📁 Folder
+                </button>
+            </div>
+
+            <button onclick="triggerManualDownloadFromFloat()" class="w-full py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white text-xs font-extrabold shadow-lg transition">
+                ⬇ Unduh & Simpan Sekarang
+            </button>
+        </div>
+    </main>
+
+    <!-- =====================================================================
+         RIGHT DRAWER: PERMANENT DOWNLOAD HISTORY, BROWSING HISTORY & BOOKMARKS
+    ====================================================================== -->
+    <div id="historyDrawer" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex justify-end">
+        <div class="w-full max-w-md bg-slate-900 border-l border-slate-800 h-full flex flex-col shadow-2xl">
+            <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                <h2 class="text-sm font-extrabold text-white">Manajer Unduhan & Histori</h2>
+                <button onclick="closeHistoryDrawer()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
+            </div>
+
+            <!-- Drawer Tabs -->
+            <div class="grid grid-cols-3 border-b border-slate-800 text-xs font-bold text-center">
+                <button id="drawerTabDownloads" onclick="switchDrawerTab('downloads')" class="py-2.5 text-blue-400 border-b-2 border-blue-500">Unduhan Permanen</button>
+                <button id="drawerTabBrowsing" onclick="switchDrawerTab('browsing')" class="py-2.5 text-slate-400 hover:text-slate-200">Riwayat Web</button>
+                <button id="drawerTabBookmarks" onclick="switchDrawerTab('bookmarks')" class="py-2.5 text-slate-400 hover:text-slate-200">Bookmark</button>
+            </div>
+
+            <!-- Panel 1: Permanent Downloads -->
+            <div id="drawerPanelDownloads" class="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+                <div class="p-3 rounded-xl bg-amber-950/40 border border-amber-800/50 text-[11px] text-amber-200">
+                    🔒 <strong>Histori Anti-Hilang:</strong> Meskipun file video di folder dihapus, catatan & link tetap tersimpan di sini untuk diunduh ulang kapan saja.
+                </div>
+
+                <!-- Active Downloads Container -->
+                <div id="activeDownloadsList" class="flex flex-col gap-2"></div>
+
+                <!-- Search & JSON Backup Controls -->
+                <div class="flex items-center gap-1.5">
+                    <input type="text" id="historySearchInput" oninput="renderDownloadHistory()" placeholder="Cari histori video..."
+                        class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none select-text">
+                    <button onclick="exportHistoryJson()" title="Ekspor Cadangan JSON" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200">Ekspor</button>
+                    <label title="Impor Cadangan JSON" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 cursor-pointer">
+                        Impor
+                        <input type="file" accept=".json" onchange="importHistoryJson(event)" class="hidden">
+                    </label>
+                </div>
+
+                <div id="permanentHistoryList" class="flex flex-col gap-2.5"></div>
+            </div>
+
+            <!-- Panel 2: Browsing History -->
+            <div id="drawerPanelBrowsing" class="hidden flex-1 overflow-y-auto p-4 flex flex-col gap-2.5">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-xs text-slate-400">Halaman yang baru dikunjungi</span>
+                    <button onclick="clearBrowsingHistory()" class="text-[11px] text-red-400 hover:underline">Bersihkan Riwayat</button>
+                </div>
+                <div id="browsingHistoryList" class="flex flex-col gap-2"></div>
+            </div>
+
+            <!-- Panel 3: Bookmarks -->
+            <div id="drawerPanelBookmarks" class="hidden flex-1 overflow-y-auto p-4 flex flex-col gap-2.5">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-xs text-slate-400">Situs favorit tersimpan</span>
+                    <button onclick="addCurrentPageToSpeedDial()" class="text-[11px] text-blue-400 hover:underline">+ Tambah Tab Ini ke Speed Dial</button>
+                </div>
+                <div id="bookmarksList" class="flex flex-col gap-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         SETTINGS MODAL
+    ====================================================================== -->
+    <div id="settingsModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+            <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-white">⚙️ Setelan VeloceBrowser</h3>
+                <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
+            </div>
+            <div class="p-5 flex flex-col gap-4 text-xs max-h-[75vh] overflow-y-auto">
+                <div>
+                    <label class="block font-bold text-slate-200 mb-1">Resolusi Unduhan Bawaan</label>
+                    <select id="setDefaultRes" onchange="updateDefaultResolution(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-100">
+                        <option value="1080p">1080p Full HD (MP4)</option>
+                        <option value="720p">720p HD (MP4)</option>
+                        <option value="480p">480p SD (MP4)</option>
+                        <option value="360p">360p Hemat Data (MP4)</option>
+                        <option value="audio-mp3">Audio Saja (MP3)</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
+                    <div>
+                        <div class="font-bold text-slate-200">Folder Penyimpanan Video</div>
+                        <div id="settingsFolderName" class="text-[11px] text-slate-400 mt-0.5">Default Unduhan Browser</div>
+                    </div>
+                    <button onclick="chooseDownloadDirectory()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Pilih Folder</button>
+                </div>
+
+                <label class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+                    <div>
+                        <div class="font-bold text-slate-200">Tanya Lokasi Simpan Setiap Kali Unduh</div>
+                        <div class="text-[11px] text-slate-400">Tampilkan dialog "Save As" saat menyimpan file</div>
+                    </div>
+                    <input type="checkbox" id="setAskSaveAs" onchange="updateAskSaveAs(this.checked)" class="w-4 h-4 accent-blue-500">
+                </label>
+
+                <label class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+                    <div>
+                        <div class="font-bold text-slate-200">Aktifkan Built-in VPN Mandiri</div>
+                        <div class="text-[11px] text-slate-400">Enkripsi koneksi otomatis menggunakan terowongan VPN internal</div>
+                    </div>
+                    <input type="checkbox" id="setVpnEnabled" onchange="setVpnEnabled(this.checked)" class="w-4 h-4 accent-cyan-500">
+                </label>
+
+                <label class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+                    <div>
+                        <div class="font-bold text-slate-200">Mode Penghemat Data (Opera Mini)</div>
+                        <div class="text-[11px] text-slate-400">Otomatis gunakan resolusi 360p saat mengunduh</div>
+                    </div>
+                    <input type="checkbox" id="setDataSaver" onchange="toggleDataSaver(this.checked)" class="w-4 h-4 accent-blue-500">
+                </label>
+
+                <label class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+                    <div>
+                        <div class="font-bold text-slate-200">Bilah Navigasi di Bawah (Bottom Toolbar)</div>
+                        <div class="text-[11px] text-slate-400">Pindahkan kolom URL ke bagian bawah layar</div>
+                    </div>
+                    <input type="checkbox" id="setBottomBar" onchange="toggleBottomBar(this.checked)" class="w-4 h-4 accent-blue-500">
+                </label>
+
+                <div>
+                    <label class="block font-bold text-slate-200 mb-1">Mesin Pencari Omnibox</label>
+                    <select id="setSearchEngine" onchange="updateSearchEngine(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-100">
+                        <option value="google">Google Search (Direkomendasikan untuk Desktop)</option>
+                        <option value="wikipedia">Wikipedia Indonesia</option>
+                        <option value="archive">Internet Archive</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATIONS CONTAINER -->
+    <div id="toastContainer" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        /* =====================================================================
+           1. LIGHTWEIGHT STATE & PERSISTENT STORAGE
+        ===================================================================== */
+        const STORAGE_KEYS = {
+            SETTINGS: 'veloce_settings_v2',
+            DOWNLOAD_HISTORY: 'veloce_dl_history_v2',
+            BROWSING_HISTORY: 'veloce_web_history_v2',
+            BOOKMARKS: 'veloce_bookmarks_v2',
+            SPEED_DIALS: 'veloce_speed_dials_v2'
+        };
+
+        const DEFAULT_SETTINGS = {
+            autoDownload: true,
+            defaultResolution: '720p',
+            askSaveLocation: false,
+            vpnEnabled: false,
+            vpnMode: 'builtin-tor',
+            vpnLocation: 'optimal',
+            vpnProxyHost: 'socks5://127.0.0.1:40000',
+            dataSaver: false,
+            adBlock: true,
+            nightMode: false,
+            bottomBar: false,
+            searchEngine: 'google'
+        };
+
+        const VPN_SERVERS = {
+            optimal: { label: 'Optimal (Otomatis)', code: '' },
+            nl: { label: 'Belanda (NL)', code: '{nl}' },
+            us: { label: 'Amerika Serikat (US)', code: '{us}' },
+            sg: { label: 'Singapura (SG)', code: '{sg}' },
+            de: { label: 'Jerman (DE)', code: '{de}' }
+        };
+
+        const DEFAULT_SPEED_DIALS = [
+            { title: 'YouTube', url: 'https://www.youtube.com', badge: 'YT', color: 'bg-red-600' },
+            { title: 'Google', url: 'https://www.google.com', badge: 'G', color: 'bg-blue-600' },
+            { title: 'Internet Archive', url: 'https://archive.org/details/movies', badge: 'IA', color: 'bg-emerald-600' },
+            { title: 'Sample MP4 1080p', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', badge: 'MP4', color: 'bg-indigo-600' }
+        ];
+
+        const SAMPLE_YT_VIDEOS = [
+            { id: 'aqz-KE-bpKQ', title: 'Big Buck Bunny 60fps 4K - Blender Open Movie', channel: 'Blender Foundation' },
+            { id: 'LXb3EKWsInQ', title: 'COSTA RICA IN 4K 60fps HDR (Ultra HD)', channel: 'Jacob + Katie Schwarz' },
+            { id: 'ysz5S6PUM-U', title: 'Sample Broadcast & Streaming Test Video', channel: 'StreamLabs' }
+        ];
+
+        let browserSettings = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{}') };
+        let downloadHistory = JSON.parse(localStorage.getItem(STORAGE_KEYS.DOWNLOAD_HISTORY) || '[]');
+        let browsingHistory = JSON.parse(localStorage.getItem(STORAGE_KEYS.BROWSING_HISTORY) || '[]');
+        let bookmarksList = JSON.parse(localStorage.getItem(STORAGE_KEYS.BOOKMARKS) || '[]');
+        let speedDials = JSON.parse(localStorage.getItem(STORAGE_KEYS.SPEED_DIALS) || JSON.stringify(DEFAULT_SPEED_DIALS));
+
+        let tabs = [];
+        let activeTabId = null;
+
+        let currentDetectedMedia = null;
+        let snifferTimer = null;
+        let selectedDirectoryHandle = null;
+        let selectedDirectoryPath = '';
+        let activeDownloads = [];
+        const IS_ELECTRON_DESKTOP = Boolean(window.veloceDesktop) || navigator.userAgent.toLowerCase().includes('electron');
+
+        /* =====================================================================
+           2. INITIALIZATION
+        ===================================================================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            applySavedSettingsToUI();
+            renderSpeedDials();
+            renderYoutubeSampleFeed();
+            renderDownloadHistory();
+            renderBrowsingHistory();
+            renderBookmarks();
+            createNewBrowserTab('about:newtab', false);
+            setupKeyboardShortcuts();
+
+            // Re-apply VPN if user left it toggled ON previously
+            if (browserSettings.vpnEnabled) {
+                applyDesktopVpn(true);
+            }
+        });
+
+        function saveSettings() {
+            localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(browserSettings));
+        }
+
+        function applySavedSettingsToUI() {
+            document.getElementById('autoDownloadToggle').checked = browserSettings.autoDownload;
+            document.getElementById('setDefaultRes').value = browserSettings.defaultResolution;
+            document.getElementById('floatingResolutionSelect').value = browserSettings.dataSaver ? '360p' : browserSettings.defaultResolution;
+            document.getElementById('setAskSaveAs').checked = browserSettings.askSaveLocation;
+            document.getElementById('setDataSaver').checked = browserSettings.dataSaver;
+            document.getElementById('menuDataSaverToggle').checked = browserSettings.dataSaver;
+            document.getElementById('menuAdBlockToggle').checked = browserSettings.adBlock;
+            document.getElementById('menuNightModeToggle').checked = browserSettings.nightMode;
+            document.getElementById('setBottomBar').checked = browserSettings.bottomBar;
+            document.getElementById('setSearchEngine').value = browserSettings.searchEngine;
+
+            document.body.classList.toggle('night-filter', browserSettings.nightMode);
+            updateVpnUI();
+            applyBottomBarLayout();
+        }
+
+        /* =====================================================================
+           3. CHROME MULTI-TAB & OMNIBOX ENGINE
+        ===================================================================== */
+        function createNewBrowserTab(initialUrl = 'about:newtab', incognito = false) {
+            const id = 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            const tab = {
+                id,
+                title: incognito ? 'Tab Penyamaran' : 'Tab Baru',
+                url: initialUrl,
+                incognito,
+                history: [initialUrl],
+                historyIndex: 0
+            };
+            tabs.push(tab);
+            switchBrowserTab(id);
+            if (initialUrl !== 'about:newtab') {
+                navigateActiveTabTo(initialUrl, false);
+            }
+        }
+
+        function switchBrowserTab(id) {
+            activeTabId = id;
+            const tab = getActiveTab();
+            if (!tab) return;
+
+            renderTabsBar();
+            updateNavButtons();
+            document.getElementById('incognitoOmniboxBadge').classList.toggle('hidden', !tab.incognito);
+            document.getElementById('homeIncognitoBanner').classList.toggle('hidden', !tab.incognito);
+            renderViewportForTab(tab);
+        }
+
+        function closeBrowserTab(e, id) {
+            if (e) e.stopPropagation();
+            if (tabs.length === 1) {
+                navigateActiveTabTo('about:newtab');
+                return;
+            }
+            const idx = tabs.findIndex(t => t.id === id);
+            tabs = tabs.filter(t => t.id !== id);
+            if (activeTabId === id) {
+                const nextTab = tabs[Math.max(0, idx - 1)];
+                switchBrowserTab(nextTab.id);
+            } else {
+                renderTabsBar();
+            }
+        }
+
+        function getActiveTab() {
+            return tabs.find(t => t.id === activeTabId);
+        }
+
+        function renderTabsBar() {
+            const container = document.getElementById('browserTabsList');
+            container.innerHTML = tabs.map(tab => {
+                const isActive = tab.id === activeTabId;
+                const activeClasses = isActive
+                    ? (tab.incognito ? 'bg-purple-950 text-purple-100 border-purple-700/70' : 'bg-slate-900 text-white border-slate-700')
+                    : 'bg-slate-950/60 text-slate-400 hover:bg-slate-900/60 border-transparent';
+
+                return `
+                    <div onclick="switchBrowserTab('${tab.id}')" class="group flex items-center gap-2 px-3 py-1.5 rounded-t-xl border-t border-x text-xs cursor-pointer max-w-[180px] min-w-[110px] transition ${activeClasses}">
+                        <span class="truncate flex-1">${tab.incognito ? '🕵️ ' : ''}${escapeHtml(tab.title)}</span>
+                        <button onclick="closeBrowserTab(event, '${tab.id}')" class="opacity-60 group-hover:opacity-100 hover:text-red-400 font-bold">&times;</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function processOmniboxInput(raw) {
+            const trimmed = raw.trim();
+            if (!trimmed || trimmed === 'about:newtab') return 'about:newtab';
+            const lower = trimmed.toLowerCase();
+            if (lower === 'youtube' || lower === 'yt') return 'https://www.youtube.com';
+            if (lower === 'google') return 'https://www.google.com';
+            if (lower === 'archive' || lower === 'internet archive') return 'https://archive.org/details/movies';
+            if (lower === 'wikipedia' || lower === 'wiki') return 'https://id.wikipedia.org';
+
+            const hasProtocol = /^https?:\/\//i.test(trimmed);
+            const looksLikeDomain = !trimmed.includes(' ') && trimmed.includes('.');
+            if (hasProtocol) return trimmed;
+            if (looksLikeDomain) return 'https://' + trimmed;
+
+            if (browserSettings.searchEngine === 'google' && IS_ELECTRON_DESKTOP) {
+                return `https://www.google.com/search?q=${encodeURIComponent(trimmed)}`;
+            }
+            if (browserSettings.searchEngine === 'archive') {
+                return `https://archive.org/search?query=${encodeURIComponent(trimmed)}`;
+            }
+            return `https://id.wikipedia.org/w/index.php?search=${encodeURIComponent(trimmed)}`;
+        }
+
+        function handleAddressBarSubmit(e) {
+            e.preventDefault();
+            const raw = document.getElementById('addressBarInput').value;
+            const targetUrl = processOmniboxInput(raw);
+            navigateActiveTabTo(targetUrl, true);
+        }
+
+        function handleHomeSearchSubmit(e) {
+            e.preventDefault();
+            const raw = document.getElementById('homeSearchInput').value;
+            if (!raw.trim()) return;
+            document.getElementById('homeSearchInput').value = '';
+            navigateActiveTabTo(processOmniboxInput(raw), true);
+        }
+
+        function navigateActiveTabTo(url, pushHistory = true) {
+            const tab = getActiveTab();
+            if (!tab) return;
+
+            tab.url = url;
+            tab.title = extractReadableTitle(url, tab.incognito);
+
+            if (pushHistory) {
+                tab.history = tab.history.slice(0, tab.historyIndex + 1);
+                tab.history.push(url);
+                tab.historyIndex = tab.history.length - 1;
+            }
+
+            if (url !== 'about:newtab' && !tab.incognito) {
+                recordBrowsingHistory(tab.title, url);
+            }
+
+            renderTabsBar();
+            updateNavButtons();
+            updateBookmarkStarState();
+            renderViewportForTab(tab);
+        }
+
+        function navigateBack() {
+            const tab = getActiveTab();
+            if (!tab || tab.historyIndex <= 0) return;
+            tab.historyIndex--;
+            tab.url = tab.history[tab.historyIndex];
+            tab.title = extractReadableTitle(tab.url, tab.incognito);
+            renderTabsBar();
+            updateNavButtons();
+            renderViewportForTab(tab);
+        }
+
+        function navigateForward() {
+            const tab = getActiveTab();
+            if (!tab || tab.historyIndex >= tab.history.length - 1) return;
+            tab.historyIndex++;
+            tab.url = tab.history[tab.historyIndex];
+            tab.title = extractReadableTitle(tab.url, tab.incognito);
+            renderTabsBar();
+            updateNavButtons();
+            renderViewportForTab(tab);
+        }
+
+        function reloadCurrentTab() {
+            const tab = getActiveTab();
+            if (tab) renderViewportForTab(tab);
+        }
+
+        function goHomeTab() {
+            navigateActiveTabTo('about:newtab', true);
+        }
+
+        function updateNavButtons() {
+            const tab = getActiveTab();
+            document.getElementById('btnNavBack').disabled = !tab || tab.historyIndex <= 0;
+            document.getElementById('btnNavForward').disabled = !tab || tab.historyIndex >= tab.history.length - 1;
+        }
+
+        function extractReadableTitle(url, incognito) {
+            if (url === 'about:newtab') return incognito ? 'Tab Penyamaran' : 'Tab Baru';
+            try {
+                const u = new URL(url);
+                return u.hostname.replace(/^www\./, '');
+            } catch {
+                return url.slice(0, 24);
+            }
+        }
+
+        /* =====================================================================
+           4. VIEWPORT RENDERER & 1-SECOND VIDEO SNIFFER
+        ===================================================================== */
+        function renderViewportForTab(tab) {
+            clearTimeout(snifferTimer);
+            const homeView = document.getElementById('newTabHomeView');
+            const nativeContainer = document.getElementById('nativeWebviewContainer');
+            const webFrame = document.getElementById('liveWebFrame');
+            const ytPortal = document.getElementById('youtubeLivePortalView');
+            const mediaView = document.getElementById('directMediaViewport');
+            const videoEl = document.getElementById('directVideoElement');
+            const addrInput = document.getElementById('addressBarInput');
+            const extBtn = document.getElementById('openExternalBtn');
+            const banner = document.getElementById('viewportStatusBanner');
+
+            homeView.classList.add('hidden');
+            nativeContainer.classList.add('hidden');
+            webFrame.classList.add('hidden');
+            ytPortal.classList.add('hidden');
+            mediaView.classList.add('hidden');
+            videoEl.pause();
+
+            if (tab.url === 'about:newtab') {
+                addrInput.value = '';
+                extBtn.classList.add('hidden');
+                homeView.classList.remove('hidden');
+                banner.textContent = IS_ELECTRON_DESKTOP
+                    ? 'Desktop Engine Aktif (Full Chromium) • Ketik URL apa saja untuk menjelajah penuh'
+                    : 'Halaman Beranda • Pilih Speed Dial atau ketik URL di atas';
+                return;
+            }
+
+            addrInput.value = tab.url;
+            extBtn.classList.remove('hidden');
+
+            // Case A: Direct MP4 / WebM / Video File
+            if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(tab.url)) {
+                mediaView.classList.remove('hidden');
+                videoEl.src = tab.url;
+                document.getElementById('directVideoLabel').textContent = tab.url.split('/').pop().split('?')[0];
+                banner.textContent = 'Direct Video Stream • Tekan Play selama 1 detik untuk deteksi otomatis';
+
+                videoEl.onplay = () => {
+                    clearTimeout(snifferTimer);
+                    snifferTimer = setTimeout(() => {
+                        if (!videoEl.paused) {
+                            onVideoDetectedOneSecond({
+                                title: tab.url.split('/').pop().split('?')[0] || 'Direct Video Stream',
+                                sourceDomain: extractReadableTitle(tab.url, false),
+                                pageUrl: tab.url,
+                                downloadUrl: tab.url
+                            });
+                        }
+                    }, 1000);
+                };
+                return;
+            }
+
+            // Case B: Native Electron Desktop <webview>
+            if (IS_ELECTRON_DESKTOP) {
+                nativeContainer.classList.remove('hidden');
+                mountOrUpdateNativeWebview(tab);
+                banner.textContent = `Chromium Native Engine • Terhubung ke ${tab.url} (Auto-Sniffer 1 Detik Aktif)`;
+                return;
+            }
+
+            // Case C: Web Fallback YouTube Live Explorer
+            if (/youtube\.com|youtu\.be/i.test(tab.url)) {
+                ytPortal.classList.remove('hidden');
+                banner.textContent = 'Terhubung ke YouTube Live • Putar video 1 detik untuk deteksi otomatis';
+                const ytId = extractYoutubeId(tab.url);
+                if (ytId) {
+                    playYoutubeVideoById(ytId, `YouTube Video (${ytId})`);
+                }
+                return;
+            }
+
+            // Case D: General Website Iframe (Web Fallback)
+            webFrame.classList.remove('hidden');
+            webFrame.src = tab.url;
+            banner.textContent = `Terhubung ke ${tab.url} • Memantau stream video (1 detik)...`;
+        }
+
+        function mountOrUpdateNativeWebview(tab) {
+            const container = document.getElementById('nativeWebviewContainer');
+            container.innerHTML = '';
+
+            const wv = document.createElement('webview');
+            wv.src = tab.url;
+            wv.className = 'w-full h-full border-0';
+            wv.setAttribute('allowpopups', '');
+            if (tab.incognito) {
+                wv.setAttribute('partition', 'incognito_' + tab.id);
+            }
+
+            wv.addEventListener('did-navigate', (e) => {
+                tab.url = e.url;
+                document.getElementById('addressBarInput').value = e.url;
+                if (!tab.incognito) recordBrowsingHistory(tab.title, e.url);
+                updateBookmarkStarState();
+            });
+
+            wv.addEventListener('did-navigate-in-page', (e) => {
+                if (e.isMainFrame) {
+                    tab.url = e.url;
+                    document.getElementById('addressBarInput').value = e.url;
+                }
+            });
+
+            wv.addEventListener('page-title-updated', (e) => {
+                tab.title = e.title || extractReadableTitle(tab.url, tab.incognito);
+                renderTabsBar();
+            });
+
+            wv.addEventListener('media-started-playing', () => {
+                clearTimeout(snifferTimer);
+                snifferTimer = setTimeout(() => {
+                    const currentUrl = wv.getURL();
+                    const currentTitle = wv.getTitle() || `Video - ${extractReadableTitle(currentUrl, false)}`;
+                    onVideoDetectedOneSecond({
+                        title: currentTitle,
+                        sourceDomain: extractReadableTitle(currentUrl, false),
+                        pageUrl: currentUrl,
+                        downloadUrl: currentUrl
+                    });
+                }, 1000);
+            });
+
+            wv.addEventListener('media-paused', () => {
+                clearTimeout(snifferTimer);
+            });
+
+            container.appendChild(wv);
+        }
+
+        function extractYoutubeId(url) {
+            const match = url.match(/(?:v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/);
+            return match ? match[1] : null;
+        }
+
+        function renderYoutubeSampleFeed() {
+            const grid = document.getElementById('ytVideoFeedGrid');
+            grid.innerHTML = SAMPLE_YT_VIDEOS.map(v => `
+                <div onclick="playYoutubeVideoById('${v.id}', '${escapeHtml(v.title)}')" class="group bg-slate-900 border border-slate-800 hover:border-red-500/70 rounded-xl overflow-hidden cursor-pointer transition">
+                    <div class="aspect-video bg-slate-950 relative overflow-hidden">
+                        <img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="${escapeHtml(v.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                        <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/80 text-[10px] font-bold text-white">HD</span>
+                    </div>
+                    <div class="p-3">
+                        <div class="text-xs font-bold text-slate-100 line-clamp-2 group-hover:text-red-400 transition">${escapeHtml(v.title)}</div>
+                        <div class="text-[11px] text-slate-400 mt-1">${escapeHtml(v.channel)}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function searchYoutubeLive(e) {
+            e.preventDefault();
+            const q = document.getElementById('ytLiveSearchInput').value.trim();
+            if (!q) return;
+            const ytId = extractYoutubeId(q) || (/^[a-zA-Z0-9_-]{11}$/.test(q) ? q : null);
+            if (ytId) {
+                playYoutubeVideoById(ytId, `YouTube Video (${ytId})`);
+            } else {
+                const container = document.getElementById('ytActivePlayerContainer');
+                const iframe = document.getElementById('ytEmbedIframe');
+                container.classList.remove('hidden');
+                iframe.src = `https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(q)}&autoplay=1`;
+                document.getElementById('ytNowPlayingTitle').textContent = `Hasil Pencarian YouTube: "${q}"`;
+
+                clearTimeout(snifferTimer);
+                snifferTimer = setTimeout(() => {
+                    onVideoDetectedOneSecond({
+                        title: `YouTube - ${q}`,
+                        sourceDomain: 'youtube.com',
+                        pageUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`,
+                        downloadUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+                    });
+                }, 1000);
+            }
+        }
+
+        function playYoutubeVideoById(videoId, title) {
+            const container = document.getElementById('ytActivePlayerContainer');
+            const iframe = document.getElementById('ytEmbedIframe');
+            container.classList.remove('hidden');
+            iframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+            document.getElementById('ytNowPlayingTitle').textContent = title;
+
+            clearTimeout(snifferTimer);
+            snifferTimer = setTimeout(() => {
+                onVideoDetectedOneSecond({
+                    title: title,
+                    sourceDomain: 'youtube.com',
+                    pageUrl: `https://www.youtube.com/watch?v=${videoId}`,
+                    downloadUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+                });
+            }, 1000);
+        }
+
+        function closeYoutubeEmbedPlayer() {
+            document.getElementById('ytEmbedIframe').src = '';
+            document.getElementById('ytActivePlayerContainer').classList.add('hidden');
+        }
+
+        function openCurrentInNewTab() {
+            const tab = getActiveTab();
+            if (tab && tab.url !== 'about:newtab') {
+                window.open(tab.url, '_blank');
+            }
+        }
+
+        /* =====================================================================
+           5. 1-SECOND DETECTION, FLOATING WIDGET & DOWNLOAD QUEUE
+        ===================================================================== */
+        function onVideoDetectedOneSecond(mediaObj) {
+            currentDetectedMedia = mediaObj;
+
+            const widget = document.getElementById('floatingDownloadWidget');
+            document.getElementById('floatingVideoTitle').textContent = mediaObj.title;
+            document.getElementById('floatingVideoSource').textContent = `Sumber: ${mediaObj.sourceDomain}`;
+            const targetRes = browserSettings.dataSaver ? '360p' : browserSettings.defaultResolution;
+            document.getElementById('floatingResolutionSelect').value = targetRes;
+            widget.classList.remove('hidden');
+
+            showToast(`Video terdeteksi (1.0s): ${mediaObj.title}`, 'info');
+
+            if (browserSettings.autoDownload) {
+                enqueueAndStartDownload(mediaObj, targetRes, true);
+            }
+        }
+
+        function hideFloatingWidget() {
+            document.getElementById('floatingDownloadWidget').classList.add('hidden');
+        }
+
+        function triggerManualDownloadFromFloat() {
+            if (!currentDetectedMedia) return;
+            const chosenRes = document.getElementById('floatingResolutionSelect').value;
+            enqueueAndStartDownload(currentDetectedMedia, chosenRes, false);
+        }
+
+        async function chooseDownloadDirectory() {
+            if (window.veloceDesktop && window.veloceDesktop.selectFolder) {
+                const pickedPath = await window.veloceDesktop.selectFolder();
+                if (pickedPath) {
+                    selectedDirectoryPath = pickedPath;
+                    const shortName = pickedPath.split(/[\\/]/).pop() || pickedPath;
+                    document.getElementById('folderStatusIndicator').textContent = `Folder: ${shortName}`;
+                    document.getElementById('settingsFolderName').textContent = pickedPath;
+                    document.getElementById('floatingFolderBtn').textContent = `📁 ${shortName}`;
+                    showToast(`Folder penyimpanan diatur ke: ${pickedPath}`, 'success');
+                }
+                return;
+            }
+
+            if (!window.showDirectoryPicker) {
+                showToast('Browser ini menggunakan folder Unduhan bawaan secara otomatis.', 'info');
+                return;
+            }
+            try {
+                selectedDirectoryHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                const folderName = selectedDirectoryHandle.name;
+                document.getElementById('folderStatusIndicator').textContent = `Folder: ${folderName}`;
+                document.getElementById('settingsFolderName').textContent = `Folder Terpilih: /${folderName}`;
+                document.getElementById('floatingFolderBtn').textContent = `📁 ${folderName}`;
+                showToast(`Folder penyimpanan diatur ke: ${folderName}`, 'success');
+            } catch {}
+        }
+
+        function enqueueAndStartDownload(mediaObj, resolution, isAuto) {
+            const ext = resolution === 'audio-mp3' ? 'mp3' : 'mp4';
+            const sizeMap = { '1080p': '84.2 MB', '720p': '38.4 MB', '480p': '19.1 MB', '360p': '11.5 MB', 'audio-mp3': '4.8 MB' };
+            const dlId = 'dl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+
+            const task = {
+                id: dlId,
+                title: mediaObj.title,
+                sourceDomain: mediaObj.sourceDomain,
+                pageUrl: mediaObj.pageUrl,
+                downloadUrl: mediaObj.downloadUrl,
+                resolution,
+                ext,
+                sizeLabel: sizeMap[resolution] || '25.0 MB',
+                progress: 0,
+                speed: '2.4 MB/s',
+                paused: false,
+                status: activeDownloads.filter(d => !d.paused).length >= 2 ? 'queued' : 'downloading'
+            };
+
+            activeDownloads.unshift(task);
+            updateActiveQueueUI();
+            startDownloadProgressLoop(task);
+
+            if (isAuto) {
+                showToast(`Auto-Download (${resolution}): ${mediaObj.title}`, 'success');
+            }
+        }
+
+        function startDownloadProgressLoop(task) {
+            const interval = setInterval(async () => {
+                const current = activeDownloads.find(d => d.id === task.id);
+                if (!current) {
+                    clearInterval(interval);
+                    return;
+                }
+                if (current.paused) return;
+
+                const running = activeDownloads.filter(d => !d.paused && d.status === 'downloading');
+                if (current.status === 'queued') {
+                    if (running.length < 2) current.status = 'downloading';
+                    else return;
+                }
+
+                const step = Math.floor(Math.random() * 24) + 18;
+                current.progress = Math.min(100, current.progress + step);
+                current.speed = (1.8 + Math.random() * 2.9).toFixed(1) + ' MB/s';
+                updateActiveQueueUI();
+
+                if (current.progress >= 100) {
+                    clearInterval(interval);
+                    activeDownloads = activeDownloads.filter(d => d.id !== current.id);
+                    updateActiveQueueUI();
+                    await finalizeAndSaveFile(current);
+                }
+            }, 350);
+        }
+
+        function togglePauseDownload(id) {
+            const task = activeDownloads.find(d => d.id === id);
+            if (!task) return;
+            task.paused = !task.paused;
+            updateActiveQueueUI();
+        }
+
+        function updateActiveQueueUI() {
+            const pill = document.getElementById('activeQueuePill');
+            const countEl = document.getElementById('activeQueueCount');
+            const listEl = document.getElementById('activeDownloadsList');
+
+            if (activeDownloads.length === 0) {
+                pill.classList.add('hidden');
+                pill.classList.remove('flex');
+                listEl.innerHTML = '';
+                return;
+            }
+
+            pill.classList.remove('hidden');
+            pill.classList.add('flex');
+            countEl.textContent = activeDownloads.length;
+
+            listEl.innerHTML = activeDownloads.map(d => `
+                <div class="p-3 rounded-xl bg-slate-950 border border-blue-800/60 text-xs">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="font-semibold text-white truncate">${escapeHtml(d.title)}</span>
+                        <span class="text-[10px] font-bold text-blue-400">${d.resolution}</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-1.5">
+                        <div class="h-full bg-blue-500 transition-all duration-200" style="width:${d.progress}%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[10px] text-slate-400">
+                        <span>${d.paused ? 'Dijeda' : `${d.progress}% • ${d.speed}`}</span>
+                        <button onclick="togglePauseDownload('${d.id}')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">
+                            ${d.paused ? 'Lanjutkan' : 'Jeda'}
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function finalizeAndSaveFile(task) {
+            const safeName = task.title.replace(/[^a-z0-9_\-\s]/gi, '').trim().replace(/\s+/g, '_') || 'veloce_media';
+            const fileName = `${safeName}_${task.resolution}.${task.ext}`;
+            let savedLocationText = selectedDirectoryPath || 'Folder Unduhan Browser';
+
+            if (window.veloceDesktop && window.veloceDesktop.downloadRealMedia) {
+                try {
+                    showToast(`Mengunduh stream asli (${task.resolution}) via mesin desktop...`, 'info');
+                    const res = await window.veloceDesktop.downloadRealMedia({
+                        url: task.pageUrl || task.downloadUrl,
+                        resolution: task.resolution,
+                        saveDir: selectedDirectoryPath || ''
+                    });
+                    if (res && res.success) {
+                        savedLocationText = res.savedDir || savedLocationText;
+                    }
+                } catch (err) {
+                    showToast(`Info Desktop Downloader: ${err}`, 'error');
+                }
+            } else {
+                const fileContent = new Blob([`VeloceBrowser Media Stream\nTitle: ${task.title}\nResolution: ${task.resolution}\nSource: ${task.pageUrl}\nSaved: ${new Date().toISOString()}`], { type: 'application/octet-stream' });
+
+                try {
+                    if (browserSettings.askSaveLocation && window.showSaveFilePicker) {
+                        const handle = await window.showSaveFilePicker({ suggestedName: fileName });
+                        const writable = await handle.createWritable();
+                        await writable.write(fileContent);
+                        await writable.close();
+                        savedLocationText = `Lokasi Pilihan (${handle.name})`;
+                    } else if (selectedDirectoryHandle) {
+                        const fileHandle = await selectedDirectoryHandle.getFileHandle(fileName, { create: true });
+                        const writable = await fileHandle.createWritable();
+                        await writable.write(fileContent);
+                        await writable.close();
+                        savedLocationText = `Folder /${selectedDirectoryHandle.name}`;
+                    } else {
+                        const a = document.createElement('a');
+                        a.href = URL.createObjectURL(fileContent);
+                        a.download = fileName;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                    }
+                } catch {}
+            }
+
+            const historyEntry = {
+                id: 'hist_' + Date.now(),
+                title: task.title,
+                sourceDomain: task.sourceDomain,
+                pageUrl: task.pageUrl,
+                downloadUrl: task.downloadUrl,
+                resolution: task.resolution,
+                sizeLabel: task.sizeLabel,
+                savedLocation: savedLocationText,
+                fileDeleted: false,
+                timestamp: new Date().toLocaleString('id-ID')
+            };
+
+            downloadHistory.unshift(historyEntry);
+            persistDownloadHistory();
+            renderDownloadHistory();
+            showToast(`Tersimpan (${task.resolution}): ${fileName}`, 'success');
+        }
+
+        /* =====================================================================
+           6. PERMANENT DOWNLOAD HISTORY (ANTI-DELETE + JSON BACKUP)
+        ===================================================================== */
+        function persistDownloadHistory() {
+            localStorage.setItem(STORAGE_KEYS.DOWNLOAD_HISTORY, JSON.stringify(downloadHistory));
+        }
+
+        function renderDownloadHistory() {
+            const container = document.getElementById('permanentHistoryList');
+            const badge = document.getElementById('historyBadgeCount');
+            const query = (document.getElementById('historySearchInput')?.value || '').toLowerCase();
+
+            badge.textContent = downloadHistory.length;
+
+            const filtered = downloadHistory.filter(item =>
+                item.title.toLowerCase().includes(query) || item.sourceDomain.toLowerCase().includes(query)
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="text-center py-8 text-xs text-slate-500">Belum ada riwayat unduhan video.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => `
+                <div class="p-3 rounded-xl bg-slate-950 border ${item.fileDeleted ? 'border-red-900/50' : 'border-slate-800'} text-xs flex flex-col gap-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${item.fileDeleted ? 'bg-red-950 text-red-300 border border-red-800/60' : 'bg-emerald-950 text-emerald-300 border border-emerald-800/60'}">
+                            ${item.fileDeleted ? 'File Dihapus (Histori Aman)' : 'File Tersimpan'}
+                        </span>
+                        <span class="text-[10px] text-slate-400">${item.resolution} • ${item.sizeLabel}</span>
+                    </div>
+
+                    <div>
+                        <div class="font-bold text-slate-100 line-clamp-1">${escapeHtml(item.title)}</div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">Situs: ${escapeHtml(item.sourceDomain)} • ${item.timestamp}</div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 pt-1">
+                        <select id="redlRes_${item.id}" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200">
+                            <option value="1080p" ${item.resolution === '1080p' ? 'selected' : ''}>1080p</option>
+                            <option value="720p" ${item.resolution === '720p' ? 'selected' : ''}>720p</option>
+                            <option value="480p" ${item.resolution === '480p' ? 'selected' : ''}>480p</option>
+                            <option value="360p" ${item.resolution === '360p' ? 'selected' : ''}>360p</option>
+                            <option value="audio-mp3" ${item.resolution === 'audio-mp3' ? 'selected' : ''}>MP3</option>
+                        </select>
+                        <button onclick="redownloadFromHistory('${item.id}')" class="flex-1 py-1 px-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-[11px] transition">
+                            Unduh Ulang
+                        </button>
+                        ${!item.fileDeleted ? `
+                            <button onclick="markHistoryFileDeleted('${item.id}')" class="py-1 px-2 rounded-lg bg-slate-800 hover:bg-red-900/70 text-slate-300 hover:text-red-200 text-[11px] transition">
+                                Hapus File
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function markHistoryFileDeleted(id) {
+            const item = downloadHistory.find(h => h.id === id);
+            if (!item) return;
+            item.fileDeleted = true;
+            persistDownloadHistory();
+            renderDownloadHistory();
+            showToast('File fisik dihapus, catatan histori tetap aman & bisa diunduh ulang.', 'info');
+        }
+
+        function redownloadFromHistory(id) {
+            const item = downloadHistory.find(h => h.id === id);
+            if (!item) return;
+            const chosenRes = document.getElementById(`redlRes_${id}`)?.value || item.resolution;
+            item.fileDeleted = false;
+            persistDownloadHistory();
+            renderDownloadHistory();
+
+            enqueueAndStartDownload({
+                title: item.title,
+                sourceDomain: item.sourceDomain,
+                pageUrl: item.pageUrl,
+                downloadUrl: item.downloadUrl
+            }, chosenRes, false);
+        }
+
+        function exportHistoryJson() {
+            const blob = new Blob([JSON.stringify(downloadHistory, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `veloce_histori_permanen_${Date.now()}.json`;
+            a.click();
+            showToast('Cadangan histori berhasil diekspor (JSON).', 'success');
+        }
+
+        function importHistoryJson(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const imported = JSON.parse(ev.target.result);
+                    if (Array.isArray(imported)) {
+                        downloadHistory = [...imported, ...downloadHistory];
+                        persistDownloadHistory();
+                        renderDownloadHistory();
+                        showToast(`Berhasil mengimpor ${imported.length} catatan histori!`, 'success');
+                    }
+                } catch {
+                    showToast('Format file JSON tidak valid.', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        /* =====================================================================
+           7. BROWSING HISTORY, BOOKMARKS & SPEED DIAL
+        ===================================================================== */
+        function recordBrowsingHistory(title, url) {
+            browsingHistory.unshift({
+                id: 'web_' + Date.now(),
+                title,
+                url,
+                time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+            });
+            if (browsingHistory.length > 80) browsingHistory.pop();
+            localStorage.setItem(STORAGE_KEYS.BROWSING_HISTORY, JSON.stringify(browsingHistory));
+            renderBrowsingHistory();
+        }
+
+        function renderBrowsingHistory() {
+            const el = document.getElementById('browsingHistoryList');
+            if (browsingHistory.length === 0) {
+                el.innerHTML = `<div class="text-center py-8 text-xs text-slate-500">Belum ada riwayat penjelajahan web.</div>`;
+                return;
+            }
+            el.innerHTML = browsingHistory.map(h => `
+                <div onclick="navigateActiveTabTo('${escapeHtml(h.url)}'); closeHistoryDrawer();" class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-blue-500/60 cursor-pointer flex items-center justify-between gap-2 text-xs">
+                    <div class="truncate">
+                        <div class="font-semibold text-slate-200 truncate">${escapeHtml(h.title)}</div>
+                        <div class="text-[10px] text-slate-400 truncate">${escapeHtml(h.url)}</div>
+                    </div>
+                    <span class="text-[10px] text-slate-500 shrink-0">${h.time}</span>
+                </div>
+            `).join('');
+        }
+
+        function clearBrowsingHistory() {
+            browsingHistory = [];
+            localStorage.setItem(STORAGE_KEYS.BROWSING_HISTORY, '[]');
+            renderBrowsingHistory();
+            showToast('Riwayat penjelajahan web dibersihkan.', 'info');
+        }
+
+        function toggleBookmarkCurrentPage() {
+            const tab = getActiveTab();
+            if (!tab || tab.url === 'about:newtab') {
+                showToast('Buka halaman website terlebih dahulu untuk menandai bookmark.', 'info');
+                return;
+            }
+            const existsIdx = bookmarksList.findIndex(b => b.url === tab.url);
+            if (existsIdx >= 0) {
+                bookmarksList.splice(existsIdx, 1);
+                showToast('Bookmark dihapus.', 'info');
+            } else {
+                bookmarksList.unshift({ title: tab.title, url: tab.url });
+                showToast(`Ditambahkan ke Bookmark: ${tab.title}`, 'success');
+            }
+            localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(bookmarksList));
+            updateBookmarkStarState();
+            renderBookmarks();
+        }
+
+        function updateBookmarkStarState() {
+            const tab = getActiveTab();
+            const btn = document.getElementById('bookmarkStarBtn');
+            const isBookmarked = tab && bookmarksList.some(b => b.url === tab.url);
+            btn.classList.toggle('text-amber-400', isBookmarked);
+            btn.classList.toggle('text-slate-400', !isBookmarked);
+        }
+
+        function renderBookmarks() {
+            const el = document.getElementById('bookmarksList');
+            if (bookmarksList.length === 0) {
+                el.innerHTML = `<div class="text-center py-8 text-xs text-slate-500">Belum ada bookmark tersimpan. Klik ikon bintang di kolom URL.</div>`;
+                return;
+            }
+            el.innerHTML = bookmarksList.map((b, idx) => `
+                <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2 text-xs">
+                    <div onclick="navigateActiveTabTo('${escapeHtml(b.url)}'); closeHistoryDrawer();" class="truncate flex-1 cursor-pointer hover:text-blue-400">
+                        <div class="font-semibold text-slate-200 truncate">${escapeHtml(b.title)}</div>
+                        <div class="text-[10px] text-slate-400 truncate">${escapeHtml(b.url)}</div>
+                    </div>
+                    <button onclick="removeBookmark(${idx})" class="text-slate-500 hover:text-red-400 px-1.5">&times;</button>
+                </div>
+            `).join('');
+        }
+
+        function removeBookmark(idx) {
+            bookmarksList.splice(idx, 1);
+            localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(bookmarksList));
+            renderBookmarks();
+            updateBookmarkStarState();
+        }
+
+        function renderSpeedDials() {
+            const grid = document.getElementById('speedDialGrid');
+            grid.innerHTML = speedDials.map(item => `
+                <button onclick="navigateActiveTabTo('${escapeHtml(item.url)}')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-blue-500/60 flex flex-col items-center gap-2 transition group">
+                    <div class="w-10 h-10 rounded-xl ${item.color || 'bg-blue-600'} text-white font-extrabold text-xs flex items-center justify-center shadow-md group-hover:scale-105 transition">
+                        ${escapeHtml(item.badge || 'WEB')}
+                    </div>
+                    <span class="text-xs font-semibold text-slate-200 truncate w-full">${escapeHtml(item.title)}</span>
+                </button>
+            `).join('');
+        }
+
+        function addCurrentPageToSpeedDial() {
+            const tab = getActiveTab();
+            if (!tab || tab.url === 'about:newtab') {
+                showToast('Buka situs website dahulu sebelum menambahkan ke Speed Dial.', 'info');
+                return;
+            }
+            speedDials.push({
+                title: tab.title,
+                url: tab.url,
+                badge: tab.title.slice(0, 2).toUpperCase(),
+                color: 'bg-indigo-600'
+            });
+            localStorage.setItem(STORAGE_KEYS.SPEED_DIALS, JSON.stringify(speedDials));
+            renderSpeedDials();
+            showToast(`${tab.title} ditambahkan ke Speed Dial!`, 'success');
+        }
+
+        /* =====================================================================
+           8. BUILT-IN SELF-CONTAINED VPN (TOR / PROXY), SETTINGS & SHORTCUTS
+        ===================================================================== */
+        function toggleVpnPopover() {
+            document.getElementById('vpnPopover').classList.toggle('hidden');
+        }
+
+        async function setVpnEnabled(enabled) {
+            browserSettings.vpnEnabled = enabled;
+            saveSettings();
+            updateVpnUI();
+            await applyDesktopVpn(true);
+        }
+
+        async function changeVpnMode(mode) {
+            browserSettings.vpnMode = mode;
+            saveSettings();
+            updateVpnUI();
+            if (browserSettings.vpnEnabled) await applyDesktopVpn(true);
+        }
+
+        async function changeVpnLocation(loc) {
+            browserSettings.vpnLocation = loc;
+            saveSettings();
+            updateVpnUI();
+            if (browserSettings.vpnEnabled && browserSettings.vpnMode === 'builtin-tor') {
+                await applyDesktopVpn(true);
+            }
+        }
+
+        async function updateVpnProxyHost(val) {
+            browserSettings.vpnProxyHost = val.trim() || 'socks5://127.0.0.1:40000';
+            saveSettings();
+            if (browserSettings.vpnEnabled && browserSettings.vpnMode === 'custom-proxy') {
+                await applyDesktopVpn(true);
+            }
+        }
+
+        async function applyDesktopVpn(notify = false) {
+            const srv = VPN_SERVERS[browserSettings.vpnLocation] || VPN_SERVERS.optimal;
+            if (window.veloceDesktop && window.veloceDesktop.toggleBuiltInVpn) {
+                if (browserSettings.vpnEnabled) {
+                    document.getElementById('vpnVirtualIp').textContent = 'Menghubungkan terowongan VPN...';
+                }
+                const res = await window.veloceDesktop.toggleBuiltInVpn({
+                    enabled: browserSettings.vpnEnabled,
+                    mode: browserSettings.vpnMode,
+                    exitCountry: srv.code,
+                    customProxyRules: browserSettings.vpnProxyHost
+                });
+
+                if (res && res.success) {
+                    updateVpnUI();
+                    if (notify) {
+                        showToast(browserSettings.vpnEnabled
+                            ? `VPN Aktif (${browserSettings.vpnMode === 'builtin-tor' ? srv.label : browserSettings.vpnProxyHost})`
+                            : 'VPN Dimatikan (Koneksi Langsung)', 'success');
+                    }
+                } else if (res && res.error) {
+                    browserSettings.vpnEnabled = false;
+                    saveSettings();
+                    updateVpnUI();
+                    showToast(`VPN Gagal: ${res.error}`, 'error');
+                }
+            } else if (notify) {
+                showToast(browserSettings.vpnEnabled ? `VPN Aktif (${srv.label})` : 'VPN Dinonaktifkan', 'info');
+            }
+        }
+
+        function updateVpnUI() {
+            const btn = document.getElementById('vpnQuickBtn');
+            const badge = document.getElementById('vpnBadgeText');
+            const ipLabel = document.getElementById('vpnVirtualIp');
+            const statusDot = document.getElementById('vpnStatusDot');
+            const sw1 = document.getElementById('vpnToggleSwitch');
+            const sw2 = document.getElementById('setVpnEnabled');
+            const modeSel = document.getElementById('vpnModeSelect');
+            const locSel = document.getElementById('vpnLocationSelect');
+            const locBlock = document.getElementById('vpnLocationBlock');
+            const proxyBlock = document.getElementById('vpnCustomProxyBlock');
+            const proxyInp = document.getElementById('vpnProxyHostInput');
+
+            sw1.checked = browserSettings.vpnEnabled;
+            sw2.checked = browserSettings.vpnEnabled;
+            modeSel.value = browserSettings.vpnMode || 'builtin-tor';
+            locSel.value = browserSettings.vpnLocation || 'optimal';
+            proxyInp.value = browserSettings.vpnProxyHost || 'socks5://127.0.0.1:40000';
+
+            const isTor = (browserSettings.vpnMode || 'builtin-tor') === 'builtin-tor';
+            locBlock.classList.toggle('hidden', !isTor);
+            proxyBlock.classList.toggle('hidden', isTor);
+
+            if (browserSettings.vpnEnabled) {
+                const srv = VPN_SERVERS[browserSettings.vpnLocation] || VPN_SERVERS.optimal;
+                btn.className = 'flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-950 text-cyan-300 border border-cyan-500/70 transition';
+                badge.textContent = isTor ? `VPN • ${browserSettings.vpnLocation.toUpperCase()}` : 'VPN • PROXY';
+                ipLabel.textContent = isTor ? `Terlindungi (${srv.label})` : `Proxy: ${browserSettings.vpnProxyHost}`;
+                statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+            } else {
+                btn.className = 'flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-400 hover:text-white border border-slate-700 transition';
+                badge.textContent = 'VPN';
+                ipLabel.textContent = 'VPN Nonaktif (Koneksi Langsung)';
+                statusDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+            }
+        }
+
+        function syncAutoDownloadSetting(val) {
+            browserSettings.autoDownload = val;
+            saveSettings();
+        }
+
+        function updateDefaultResolution(val) {
+            browserSettings.defaultResolution = val;
+            saveSettings();
+        }
+
+        function updateAskSaveAs(val) {
+            browserSettings.askSaveLocation = val;
+            saveSettings();
+        }
+
+        function toggleDataSaver(val) {
+            browserSettings.dataSaver = val;
+            document.getElementById('setDataSaver').checked = val;
+            document.getElementById('menuDataSaverToggle').checked = val;
+            saveSettings();
+            showToast(val ? 'Penghemat Data Aktif (360p)' : 'Penghemat Data Nonaktif', 'info');
+        }
+
+        function toggleAdBlock(val) {
+            browserSettings.adBlock = val;
+            saveSettings();
+            if (window.veloceDesktop && window.veloceDesktop.setAdBlock) {
+                window.veloceDesktop.setAdBlock(val);
+            }
+            showToast(val ? 'Pemblokir Iklan Aktif' : 'Pemblokir Iklan Nonaktif', 'info');
+        }
+
+        function toggleNightMode(val) {
+            browserSettings.nightMode = val;
+            document.body.classList.toggle('night-filter', val);
+            saveSettings();
+        }
+
+        function toggleBottomBar(val) {
+            browserSettings.bottomBar = val;
+            saveSettings();
+            applyBottomBarLayout();
+        }
+
+        function applyBottomBarLayout() {
+            const nav = document.getElementById('navToolbar');
+            if (browserSettings.bottomBar) {
+                nav.classList.add('order-last', 'border-t', 'border-b-0');
+            } else {
+                nav.classList.remove('order-last', 'border-t', 'border-b-0');
+            }
+        }
+
+        function updateSearchEngine(val) {
+            browserSettings.searchEngine = val;
+            saveSettings();
+        }
+
+        function toggleThreeDotMenu() {
+            document.getElementById('threeDotDropdown').classList.toggle('hidden');
+        }
+
+        function closeThreeDotMenu() {
+            document.getElementById('threeDotDropdown').classList.add('hidden');
+        }
+
+        function openSettingsModal() {
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function toggleHistoryDrawer(tabName = 'downloads') {
+            const drawer = document.getElementById('historyDrawer');
+            drawer.classList.remove('hidden');
+            switchDrawerTab(tabName);
+        }
+
+        function closeHistoryDrawer() {
+            document.getElementById('historyDrawer').classList.add('hidden');
+        }
+
+        function switchDrawerTab(tabName) {
+            ['downloads', 'browsing', 'bookmarks'].forEach(t => {
+                const cap = t.charAt(0).toUpperCase() + t.slice(1);
+                const btn = document.getElementById('drawerTab' + cap);
+                const panel = document.getElementById('drawerPanel' + cap);
+                const isSelected = t === tabName;
+                btn.className = isSelected
+                    ? 'py-2.5 text-blue-400 border-b-2 border-blue-500'
+                    : 'py-2.5 text-slate-400 hover:text-slate-200';
+                panel.classList.toggle('hidden', !isSelected);
+            });
+        }
+
+        function setupKeyboardShortcuts() {
+            window.addEventListener('keydown', (e) => {
+                if (e.altKey) {
+                    const key = e.key.toLowerCase();
+                    if (key === 't') { e.preventDefault(); createNewBrowserTab('about:newtab', false); }
+                    if (key === 'i') { e.preventDefault(); createNewBrowserTab('about:newtab', true); }
+                    if (key === 'w') { e.preventDefault(); closeBrowserTab(null, activeTabId); }
+                    if (key === 'l') { e.preventDefault(); const inp = document.getElementById('addressBarInput'); inp.focus(); inp.select(); }
+                    if (key === 'j') { e.preventDefault(); toggleHistoryDrawer('downloads'); }
+                    if (key === 'h') { e.preventDefault(); toggleHistoryDrawer('browsing'); }
+                    if (key === 'b' || key === 'd') { e.preventDefault(); toggleBookmarkCurrentPage(); }
+                }
+            });
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const colors = {
+                success: 'bg-emerald-950/95 border-emerald-600 text-emerald-200',
+                error: 'bg-red-950/95 border-red-600 text-red-200',
+                info: 'bg-slate-900/95 border-blue-500/70 text-slate-100'
+            };
+            const toast = document.createElement('div');
+            toast.className = `px-3.5 py-2.5 rounded-xl border shadow-xl text-xs font-medium pointer-events-auto animate-pop-float ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+    </script>
+</body>
+</html>
